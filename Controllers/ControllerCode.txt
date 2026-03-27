@@ -1,0 +1,88 @@
+using Azure.Storage.Blobs;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using MusicalApi.Data;
+using MusicalApi.Models;
+using Microsoft.EntityFrameworkCore;
+using MusicalApi.Helpers;
+
+namespace MusicalApi.Controllers;
+
+[Route("api/[controller]")]
+[ApiController]
+public class SongsController(ApiDbContext dbContext) : ControllerBase
+{
+    // GET: api/<SongsController>
+    [HttpGet]
+    public async Task<IActionResult> Get()
+    {
+        return Ok(await dbContext.Songs.ToListAsync());
+    }
+
+    // GET api/<SongsController>/5
+    [HttpGet("{id:int}")]
+    public async Task<IActionResult> Get(int id)
+    {
+        var song = await dbContext.Songs.FindAsync(id);
+        return song == null 
+            ? NotFound("No song found with this Id") 
+            : Ok(song);
+    }
+
+    // GET api/<SongsController>/test/5
+    [HttpGet("[action]/{id:int}")]
+    public int Test(int id)
+    {
+        return id;
+    }
+
+    // // POST api/<SongsController>
+    // [HttpPost]
+    // public async Task<IActionResult> Post([FromBody] Song song)
+    // {
+    //     await _dbContext.Songs.AddAsync(song);
+    //     await _dbContext.SaveChangesAsync();       // If update, create or delete always SaveChanges();
+    //     return Created();
+    // }
+        
+    // POST api/<SongsController>
+    [HttpPost]
+    public async Task<IActionResult> Post([FromForm] Song song)
+    {
+        var imageUrl = await FileHelper.UploadImage(song.Image);
+        song.ImageUrl = imageUrl;
+        await dbContext.Songs.AddAsync(song);
+        await dbContext.SaveChangesAsync();
+        return Created();
+    }
+
+    // PUT api/<SongsController>/5
+    [HttpPut("{id:int}")]
+    public async Task<IActionResult> Put(int id, [FromBody] Song song)
+    {
+        var oldSong = await dbContext.Songs.FindAsync(id);
+        if (oldSong == null)
+        {
+            return NotFound("No song found with this Id");
+        }
+        oldSong.Title = song.Title;
+        oldSong.Language = song.Language;
+        oldSong.Duration = song.Duration;
+        await dbContext.SaveChangesAsync();
+        return Created();
+    }
+
+    // DELETE api/<SongsController>/5
+    [HttpDelete("{id:int}")]
+    public async Task<IActionResult> Delete(int id)
+    {
+        var oldSong = await dbContext.Songs.FindAsync(id);
+        if (oldSong == null)
+        {
+            return NotFound("No song found with this Id");
+        }
+        dbContext.Songs.Remove(oldSong);
+        await dbContext.SaveChangesAsync();
+        return Ok("Record deleted");
+    }
+}
